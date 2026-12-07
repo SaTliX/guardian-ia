@@ -11,14 +11,14 @@ function createApiRouter({ wazuh, gophish, llm }) {
   router.get('/alerts', async (req, res, next) => {
     try {
       const alerts = await wazuh.getAlerts(req.tenant.agentIds);
-      const important = alerts.slice(0, ALERTS_TO_EXPLAIN);
-      const explained = await Promise.all(important.map(async (alert) => ({
+      // Only the most recent alerts are sent to the LLM, to bound cost and latency.
+      const explained = await Promise.all(alerts.map(async (alert, index) => ({
         id: alert.id,
         timestamp: alert.timestamp,
         level: alert.rule.level,
         agent: alert.agent.name,
         rule: alert.rule.description,
-        explanation: await llm.explainAlert(alert),
+        explanation: index < ALERTS_TO_EXPLAIN ? await llm.explainAlert(alert) : null,
       })));
       res.json({ alerts: explained });
     } catch (err) {

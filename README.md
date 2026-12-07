@@ -11,6 +11,16 @@
 > Wazuh, les traduit en français compréhensible par un non-technicien, calcule un
 > score de sécurité et suit les campagnes de sensibilisation au phishing.
 
+![Guardian IA dashboard in demo mode](docs/img/dashboard.png)
+
+**Try it in one command** (sample data, no SIEM needed):
+
+```bash
+docker compose up --build        # or: cd backend && npm ci && npm run demo
+```
+
+Then open <http://localhost:4000/dashboard/>.
+
 ---
 
 ## Why
@@ -38,7 +48,8 @@ flowchart LR
 |---|---|
 | [`wazuh/rules`](wazuh/rules/guardian_rules.xml) | Custom detection rules, mapped to MITRE ATT&CK |
 | [`backend`](backend) | Multi-tenant REST + WebSocket API: alerts, security score, phishing results, PDF reports |
-| [`dashboard-demo.html`](dashboard-demo.html) | Single-page demo dashboard |
+| [`dashboard`](dashboard) | Dashboard served by the backend under `/dashboard/` (no inline script, strict CSP) |
+| [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml) | Non-root, read-only container; one-command demo |
 
 ## Features
 
@@ -78,14 +89,29 @@ Controls in place:
   escaped before reaching the browser
 - `helmet` security headers, rate limiting, request size limit, CORS allow-list
 - Configuration validated at startup; no default credentials
-- CI: tests, `npm audit` and [gitleaks](https://github.com/gitleaks/gitleaks) secret scanning
+- Container runs as a non-root user with a read-only filesystem and no Linux capabilities
+- CI: tests, `npm audit`, [gitleaks](https://github.com/gitleaks/gitleaks) secret scanning,
+  image build with a smoke test, and a [Trivy](https://github.com/aquasecurity/trivy) image scan
 
 ## Getting started
 
-### Prerequisites
+### Demo mode
 
-- Node.js 22 or later
-- For real data: a Wazuh 4.x stack (manager, indexer) and optionally Gophish
+Demo mode replaces Wazuh and Gophish with sample data that mirrors the custom
+rules, uses the mock LLM, and hands the dashboard a short-lived token for a
+sample customer. It is refused when `NODE_ENV=production`.
+
+| | Command |
+|---|---|
+| Docker | `docker compose up --build` |
+| Node.js 22+ | `cd backend && npm ci && npm run demo` |
+
+Open <http://localhost:4000/dashboard/>.
+
+### Prerequisites for real data
+
+- Node.js 22 or later, or Docker
+- A Wazuh 4.x stack (manager, indexer) and optionally Gophish
 
 ### Run the backend
 
@@ -112,13 +138,7 @@ node -e "console.log(require('jsonwebtoken').sign(
 
 ### Open the dashboard
 
-Serve the page from an origin listed in `FRONTEND_URL` (default `http://localhost:3000`):
-
-```bash
-npx serve -l 3000 .
-```
-
-Open `http://localhost:3000/dashboard-demo.html` and paste the token in the top-right field.
+Open <http://localhost:4000/dashboard/> and paste the token in the top-right field.
 
 ### Install the detection rules
 
@@ -150,7 +170,7 @@ All routes except `/health` require `Authorization: Bearer <JWT>`.
 Guardian IA is a **prototype** built as a student project. Next steps:
 
 - [ ] Validate the detection rules with `wazuh-logtest` in a lab
-- [ ] Docker Compose demo with sample data
+- [x] Docker Compose demo with sample data
 - [ ] Customer store (PostgreSQL) and incident tracking
 - [ ] Production front end
 

@@ -71,7 +71,7 @@
       display: flex; align-items: center; gap: 16px;
     }
     .ring {
-      width: 70px; height: 70px;
+      width: 70px; height: 70px; flex-shrink: 0;
       border-radius: 50%;
       background: conic-gradient(#6366f1 0deg, #2d3148 0deg);
       display: flex; align-items: center; justify-content: center;
@@ -189,9 +189,21 @@
       margin-top: 32px; text-align: center;
       font-size: 12px; color: #374151;
     }
+
+    .phishing-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .phishing-table th, .phishing-table td {
+      text-align: left; padding: 10px 12px; border-bottom: 1px solid #2d3148;
+    }
+    .phishing-table th { color: #6b7280; font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+    .phishing-table td.num { font-variant-numeric: tabular-nums; }
+    .demo-banner {
+      background: #312e81; color: #c7d2fe; font-size: 12px; text-align: center;
+      padding: 6px; display: none;
+    }
   </style>
 </head>
 <body>
+<div class="demo-banner" id="demoBanner">Mode démo : données fictives, aucun SIEM connecté</div>
 
 <header>
   <div class="logo">
@@ -226,7 +238,7 @@
       <div class="stat-value yellow" id="countAlerts">—</div>
     </div>
     <div class="card">
-      <div class="stat-label">Agent surveillé</div>
+      <div class="stat-label">Postes surveillés</div>
       <div class="stat-value purple" id="countAgents">—</div>
     </div>
     <div class="card">
@@ -248,125 +260,24 @@
     <div class="loading"><div class="spinner"></div> Chargement des alertes…</div>
   </div>
 
+
+  <div class="section-title" style="margin-top:32px; margin-bottom:16px">Campagnes de sensibilisation au phishing</div>
+  <div class="card">
+    <table class="phishing-table">
+      <thead>
+        <tr><th>Campagne</th><th>Statut</th><th>Envoyés</th><th>Cliqués</th><th>Identifiants saisis</th><th>Signalés</th></tr>
+      </thead>
+      <tbody id="phishingBody">
+        <tr><td colspan="6">Chargement…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
   <div class="footer-hint">
     Actualisation automatique toutes les 30 secondes &nbsp;·&nbsp; Agent Wazuh → Wazuh indexer → Guardian IA backend
   </div>
 </main>
 
-<script>
-  const API = 'http://localhost:4000';
-  const tokenInput = document.getElementById('tokenInput');
-
-  // The token is typed by the user and kept for this browser tab only;
-  // it is never written into the page source.
-  tokenInput.value = sessionStorage.getItem('guardianToken') || '';
-  tokenInput.addEventListener('change', () => {
-    sessionStorage.setItem('guardianToken', tokenInput.value.trim());
-    refresh();
-  });
-  document.getElementById('refreshBtn').addEventListener('click', refresh);
-
-  // Alert fields come from monitored machines and from the LLM: they are
-  // untrusted and must be escaped before being inserted as HTML.
-  function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, (c) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-    })[c]);
-  }
-
-  function levelClass(lvl) {
-    if (lvl >= 10) return 'high';
-    if (lvl >= 6)  return 'medium';
-    return 'low';
-  }
-
-  function timeAgo(ts) {
-    const diff = Math.floor((Date.now() - new Date(ts)) / 1000);
-    if (!Number.isFinite(diff)) return '';
-    if (diff < 60) return `il y a ${diff}s`;
-    if (diff < 3600) return `il y a ${Math.floor(diff / 60)}min`;
-    return `il y a ${Math.floor(diff / 3600)}h`;
-  }
-
-  async function api(path) {
-    const token = sessionStorage.getItem('guardianToken');
-    if (!token) throw new Error('Saisissez un jeton JWT en haut à droite');
-    const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
-  }
-
-  function setStatus(ok, text) {
-    const dot = document.getElementById('statusDot');
-    const color = ok ? '#10b981' : '#ef4444';
-    dot.style.background = color;
-    dot.style.boxShadow = `0 0 6px ${color}`;
-    document.getElementById('statusText').textContent = text;
-  }
-
-  function renderScore({ score, explanation, summary }) {
-    const deg = Math.round((score / 100) * 360);
-    document.getElementById('scoreValue').textContent = score;
-    document.getElementById('scoreRing').style.background =
-      `conic-gradient(#6366f1 ${deg}deg, #2d3148 ${deg}deg)`;
-    document.getElementById('scoreExpl').textContent = explanation;
-    document.getElementById('countAgents').textContent = summary.agents;
-  }
-
-  function renderAlerts(alerts) {
-    const list = document.getElementById('alertList');
-    document.getElementById('countAlerts').textContent = alerts.length;
-    document.getElementById('alertBadge').textContent = `${alerts.length} alerte${alerts.length > 1 ? 's' : ''}`;
-
-    if (alerts.length === 0) {
-      list.innerHTML = `
-        <div class="empty-state">
-          <div class="icon">✅</div>
-          <div>Aucune alerte — tout semble calme</div>
-        </div>`;
-      return;
-    }
-
-    list.innerHTML = alerts.map((a) => {
-      const level = Number(a.level) || 0;
-      const cls = levelClass(level);
-      return `
-        <div class="alert-item level-${cls}">
-          <div class="level-badge ${cls}">N${level}</div>
-          <div class="alert-body">
-            <div class="alert-fr">${escapeHtml(a.explanation || a.rule)}</div>
-            <div class="alert-raw">${escapeHtml(a.rule)}</div>
-          </div>
-          <div class="alert-meta">
-            <div class="alert-agent">🖥 ${escapeHtml(a.agent)}</div>
-            <div class="alert-time">${escapeHtml(timeAgo(a.timestamp))}</div>
-          </div>
-        </div>`;
-    }).join('');
-  }
-
-  async function refresh() {
-    const box = document.getElementById('errorBox');
-    const list = document.getElementById('alertList');
-    list.innerHTML = '<div class="loading"><div class="spinner"></div> Chargement…</div>';
-    box.style.display = 'none';
-
-    try {
-      const [alertsData, stats] = await Promise.all([api('/alerts'), api('/stats')]);
-      setStatus(true, 'Backend connecté');
-      renderAlerts(alertsData.alerts || []);
-      renderScore(stats);
-      document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('fr-FR');
-    } catch (err) {
-      setStatus(false, 'Backend déconnecté');
-      box.style.display = 'block';
-      box.textContent = `Erreur : ${err.message}`;
-      list.innerHTML = '';
-    }
-  }
-
-  refresh();
-  setInterval(refresh, 30000);
-</script>
+<script src="app.js"></script>
 </body>
 </html>

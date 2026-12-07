@@ -1,0 +1,18 @@
+# One-command demo with sample data: docker compose up --build
+# then open http://localhost:4000/dashboard/
+services:
+  guardian-ia:
+    build: .
+    ports:
+      - "127.0.0.1:4000:4000"
+    environment:
+      NODE_ENV: development   # demo mode is refused in production
+      DEMO_MODE: "true"
+      LLM_MODE: mock
+      FRONTEND_URL: http://localhost:4000
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

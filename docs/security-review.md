@@ -6,7 +6,7 @@ risk, the fix, and how it is verified.
 | # | Finding | Severity | Fix | Verified by |
 |---|---|---|---|---|
 | 1 | `/phishing` returned **every** Gophish campaign to any authenticated customer (broken tenant isolation) | High | Campaigns filtered against the `campaignIds` claim of the verified JWT | `test/api.test.js` — *phishing campaigns are filtered by tenant* |
-| 2 | Dashboard rendered alert fields and LLM output with `innerHTML` (stored XSS from a hostile agent name or log line) | High | All untrusted values escaped before rendering | Code review of `dashboard-demo.html` |
+| 2 | Dashboard rendered alert fields and LLM output with `innerHTML` (stored XSS from a hostile agent name or log line) | High | All untrusted values escaped before rendering; dashboard script moved out of the page so the CSP (`script-src 'self'`) blocks any injected script | Code review of `dashboard/app.js`; `test/demo.test.js` — *dashboard is served with a CSP that forbids inline scripts* |
 | 3 | TLS verification disabled towards Wazuh; OpenSearch credentials defaulted to `admin` / hard-coded password | High | CA pinning via `WAZUH_CA_CERT`; insecure mode opt-in and refused in production; no default credentials | `test/units.test.js` — *config refuses disabled TLS verification in production* |
 | 4 | Alert text sent verbatim to the LLM (prompt injection from monitored endpoints); `JSON.parse` on free-form output | Medium | Fields cleaned, length-limited and wrapped in a data block; system prompt marks it untrusted; score via structured output, validated and clamped, with a local fallback | `test/units.test.js` — *untrusted alert fields cannot break out of the data block* |
 | 5 | JWT verification without algorithm or issuer pinning; no tenant claim validation | Medium | `HS256` and issuer pinned; agent and campaign IDs validated; 403 on malformed scope | `test/api.test.js` — forged, unsigned (`alg: none`) and wrong-issuer tokens rejected |
@@ -36,3 +36,10 @@ events in a lab is the next step.
 - The dashboard is a static demo page, not a production front end.
 - The Claude integration (`LLM_MODE=claude`) has not been exercised against
   the live API in this review; the default mode is `mock`.
+
+## Demo mode
+
+Demo mode (`DEMO_MODE=true`) exposes `/demo/token`, which issues a token
+without authentication. It is therefore refused when `NODE_ENV=production`
+(tested in `test/demo.test.js`), the endpoint does not exist outside demo mode,
+and the demo container binds to `127.0.0.1` only.

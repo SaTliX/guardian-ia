@@ -26,7 +26,10 @@ function alertToData(alert) {
 // Deterministic score used in mock mode and whenever the model is unavailable.
 function localScore(summary) {
   const score = Math.max(0, 100 - summary.critical * 15 - summary.high * 5 - summary.medium);
-  return { score, explanation: 'Score computed locally from alert counts.' };
+  let explanation = 'Bonne posture de sécurité.';
+  if (score < 60) explanation = 'Plusieurs alertes graves cette semaine : une action est nécessaire.';
+  else if (score < 80) explanation = 'Quelques points à corriger.';
+  return { score, explanation };
 }
 
 const TRANSLATE_SYSTEM = `You are a cybersecurity assistant for small businesses.
@@ -50,18 +53,21 @@ const SCORE_SCHEMA = {
   additionalProperties: false,
 };
 
-const MOCK_TRANSLATIONS = [
-  'Une activité inhabituelle a été détectée sur le poste. Aucune action immédiate requise.',
-  'Le système ne respecte pas une recommandation de sécurité. Il est conseillé de corriger cette configuration.',
-  'Une connexion a eu lieu en dehors des heures de travail. Vérifiez si elle était attendue.',
-  'Tentatives de connexion répétées échouées sur un compte. Risque de force brute : action recommandée.',
-];
+// Canned explanations for mock mode, keyed by Wazuh rule ID.
+const MOCK_EXPLANATIONS = {
+  100001: 'Quelqu\'un a réussi à se connecter juste après de nombreux essais de mot de passe ratés : le mot de passe a probablement été deviné. Changez-le immédiatement et vérifiez l\'activité du compte.',
+  60204: 'Un grand nombre de mots de passe erronés ont été saisis sur ce poste en peu de temps. Cela ressemble à une tentative d\'intrusion : surveillez le compte concerné.',
+  100003: 'Un compte a reçu les droits d\'administrateur sur le serveur. Si personne de votre équipe ne l\'a fait volontairement, c\'est grave : contactez votre prestataire.',
+  100002: 'Une connexion à distance a eu lieu en dehors des heures de travail. Vérifiez auprès de l\'employé qu\'il s\'agissait bien de lui.',
+  19007: 'La politique de mots de passe du serveur est plus faible que les recommandations. Ce n\'est pas urgent, mais il faut la renforcer.',
+};
+const MOCK_DEFAULT = 'Un événement inhabituel a été enregistré sur ce poste. Aucune action immédiate n\'est requise.';
 
 function createLlmService(llmConfig) {
   if (llmConfig.mode === 'mock') {
     return {
       async explainAlert(alert) {
-        return MOCK_TRANSLATIONS[(Number(alert.rule?.level) || 0) % MOCK_TRANSLATIONS.length];
+        return MOCK_EXPLANATIONS[alert.rule?.id] || MOCK_DEFAULT;
       },
       async scorePosture(summary) {
         return localScore(summary);

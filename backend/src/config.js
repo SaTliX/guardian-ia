@@ -2,6 +2,8 @@
 // validated once at startup, so a missing secret fails fast instead of
 // surfacing later as a confusing runtime error.
 
+const crypto = require('crypto');
+
 const MIN_JWT_SECRET_LENGTH = 32;
 
 function required(env, name) {
@@ -16,7 +18,18 @@ function loadConfig(env = process.env) {
   const nodeEnv = env.NODE_ENV || 'production';
   const isProduction = nodeEnv === 'production';
 
-  const jwtSecret = required(env, 'JWT_SECRET');
+  // Demo mode serves sample data and hands out a demo token without login:
+  // useful to try the project, never acceptable on a real deployment.
+  const demoMode = env.DEMO_MODE === 'true';
+  if (demoMode && isProduction) {
+    throw new Error('DEMO_MODE=true is refused when NODE_ENV=production');
+  }
+
+  // In demo mode a random secret is generated when none is given, so no
+  // secret has to be written in a demo configuration file.
+  const jwtSecret = demoMode && !env.JWT_SECRET
+    ? crypto.randomBytes(32).toString('hex')
+    : required(env, 'JWT_SECRET');
   if (jwtSecret.length < MIN_JWT_SECRET_LENGTH) {
     throw new Error(`JWT_SECRET must be at least ${MIN_JWT_SECRET_LENGTH} characters long`);
   }
@@ -36,6 +49,7 @@ function loadConfig(env = process.env) {
   return {
     nodeEnv,
     isProduction,
+    demoMode,
     port: Number.parseInt(env.PORT || '4000', 10),
     frontendOrigins: (env.FRONTEND_URL || 'http://localhost:3000')
       .split(',')
