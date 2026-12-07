@@ -1,0 +1,4 @@
+# False positives: hard-coded JWT secrets used only by the test suite in the
+# initial commit. Tests now generate a random secret at each run.
+19acb13aa85b9e52a32ee69d5d28ea744e6feb35:backend/test/api.test.js:generic-api-key:7
+19acb13aa85b9e52a32ee69d5d28ea744e6feb35:backend/test/realtime.test.js:generic-api-key:9

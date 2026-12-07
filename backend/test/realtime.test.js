@@ -6,7 +6,7 @@ const { io: connect } = require('socket.io-client');
 const { attachRealtime } = require('../src/realtime');
 const { loadConfig } = require('../src/config');
 
-const SECRET = 'test-secret-that-is-at-least-32-characters-long';
+const SECRET = require('crypto').randomBytes(32).toString('hex');
 const config = loadConfig({ JWT_SECRET: SECRET, NODE_ENV: 'test' });
 
 let server;

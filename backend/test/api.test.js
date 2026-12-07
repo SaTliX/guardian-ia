@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 const { createApp } = require('../src/app');
 const { loadConfig } = require('../src/config');
 
-const SECRET = 'test-secret-that-is-at-least-32-characters-long';
+const SECRET = require('crypto').randomBytes(32).toString('hex');
 const config = loadConfig({ JWT_SECRET: SECRET, NODE_ENV: 'test' });
 
 const ALERTS = [
@@ -68,7 +68,7 @@ test('health is public and leaks no environment details', async () => {
 
 test('API rejects missing, forged and unsigned tokens', async () => {
   assert.equal((await get('/alerts')).status, 401);
-  assert.equal((await get('/alerts', token(tenantA, { secret: 'another-secret-another-secret-123' }))).status, 401);
+  assert.equal((await get('/alerts', token(tenantA, { secret: require('crypto').randomBytes(32).toString('hex') }))).status, 401);
   assert.equal((await get('/alerts', token(tenantA, { issuer: 'someone-else' }))).status, 401);
 
   const unsigned = jwt.sign(tenantA, null, { algorithm: 'none', issuer: 'guardian-ia' });
