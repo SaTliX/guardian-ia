@@ -1,0 +1,39 @@
+# Dépendances
+node_modules/
+.pnp
+.pnp.js
+
+# Variables d'environnement — NE JAMAIS COMMITTER
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Build / dist
+dist/
+build/
+.next/
+out/
+
+# PDF générés
+*.pdf
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Certificats SSL locaux
+*.pem
+*.key
+
+# Couverture de tests
+coverage/

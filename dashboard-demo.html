@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guardian IA — Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0f1117;
+      color: #e2e8f0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1a1d27;
+      border-bottom: 1px solid #2d3148;
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .logo-text { font-size: 20px; font-weight: 700; color: #fff; }
+    .logo-sub { font-size: 12px; color: #6366f1; letter-spacing: 1px; text-transform: uppercase; }
+
+    .header-right { display: flex; align-items: center; gap: 16px; }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 6px #10b981;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .status-text { font-size: 13px; color: #6b7280; }
+
+    main { padding: 32px; max-width: 1200px; margin: 0 auto; }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .stat-label { font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .stat-value { font-size: 32px; font-weight: 700; }
+    .stat-value.green { color: #10b981; }
+    .stat-value.yellow { color: #f59e0b; }
+    .stat-value.red { color: #ef4444; }
+    .stat-value.purple { color: #8b5cf6; }
+
+    .score-ring {
+      display: flex; align-items: center; gap: 16px;
+    }
+    .ring {
+      width: 70px; height: 70px;
+      border-radius: 50%;
+      background: conic-gradient(#6366f1 0deg, #2d3148 0deg);
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .ring::after {
+      content: '';
+      position: absolute;
+      width: 54px; height: 54px;
+      background: #1a1d27;
+      border-radius: 50%;
+    }
+    .ring-value {
+      position: relative; z-index: 1;
+      font-size: 16px; font-weight: 700; color: #6366f1;
+    }
+
+    .section-title {
+      font-size: 16px; font-weight: 600;
+      margin-bottom: 16px;
+      display: flex; align-items: center; gap: 8px;
+      color: #e2e8f0;
+    }
+    .section-title .badge {
+      font-size: 11px; font-weight: 500;
+      background: #1e2035; border: 1px solid #2d3148;
+      padding: 2px 8px; border-radius: 20px; color: #6b7280;
+    }
+
+    .alert-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .alert-item {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-left: 3px solid;
+      border-radius: 10px;
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 14px;
+      align-items: start;
+      transition: border-color 0.2s;
+    }
+    .alert-item:hover { border-color: #6366f1; background: #1e2135; }
+    .alert-item.level-high { border-left-color: #ef4444; }
+    .alert-item.level-medium { border-left-color: #f59e0b; }
+    .alert-item.level-low { border-left-color: #3b82f6; }
+
+    .level-badge {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; flex-shrink: 0;
+    }
+    .level-badge.high { background: rgba(239,68,68,0.15); color: #ef4444; }
+    .level-badge.medium { background: rgba(245,158,11,0.15); color: #f59e0b; }
+    .level-badge.low { background: rgba(59,130,246,0.15); color: #3b82f6; }
+
+    .alert-body {}
+    .alert-fr {
+      font-size: 14px; color: #e2e8f0; margin-bottom: 6px; line-height: 1.5;
+    }
+    .alert-fr .mock-badge {
+      font-size: 10px; background: #2d3148; color: #6b7280;
+      padding: 1px 6px; border-radius: 4px; margin-right: 6px;
+      vertical-align: middle;
+    }
+    .alert-raw {
+      font-size: 11px; color: #4b5563;
+      font-family: monospace;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 600px;
+    }
+
+    .alert-meta { text-align: right; flex-shrink: 0; }
+    .alert-agent {
+      font-size: 12px; color: #6366f1; font-weight: 500; margin-bottom: 4px;
+    }
+    .alert-time { font-size: 11px; color: #4b5563; }
+
+    .empty-state {
+      text-align: center; padding: 60px 20px;
+      color: #4b5563;
+    }
+    .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+
+    .loading {
+      display: flex; align-items: center; justify-content: center;
+      gap: 10px; padding: 40px; color: #4b5563; font-size: 14px;
+    }
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid #2d3148;
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .refresh-btn {
+      background: #1e2035; border: 1px solid #2d3148;
+      color: #e2e8f0; padding: 7px 14px; border-radius: 8px;
+      cursor: pointer; font-size: 13px;
+      display: flex; align-items: center; gap: 6px;
+      transition: background 0.2s;
+    }
+    .refresh-btn:hover { background: #2d3148; }
+
+    .error-msg {
+      background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3);
+      border-radius: 10px; padding: 16px; color: #fca5a5;
+      font-size: 13px; margin-bottom: 16px;
+    }
+
+    .footer-hint {
+      margin-top: 32px; text-align: center;
+      font-size: 12px; color: #374151;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🛡</div>
+    <div>
+      <div class="logo-text">Guardian IA</div>
+      <div class="logo-sub">Security Operations Center</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-dot" id="statusDot"></div>
+    <div class="status-text" id="statusText">Connexion…</div>
+    <input id="tokenInput" type="password" placeholder="Jeton JWT" autocomplete="off"
+           style="background:#1a1d27;border:1px solid #2d3148;border-radius:8px;color:#e2e8f0;padding:6px 10px;font-size:12px;width:180px">
+    <button class="refresh-btn" id="refreshBtn">⟳ Actualiser</button>
+  </div>
+</header>
+
+<main>
+  <div class="grid-top">
+    <div class="card">
+      <div class="stat-label">Score de sécurité</div>
+      <div class="score-ring">
+        <div class="ring" id="scoreRing">
+          <span class="ring-value" id="scoreValue">—</span>
+        </div>
+        <div style="font-size:12px; color:#6b7280; line-height:1.5" id="scoreExpl">Chargement…</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Alertes actives</div>
+      <div class="stat-value yellow" id="countAlerts">—</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Agent surveillé</div>
+      <div class="stat-value purple" id="countAgents">—</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Dernière mise à jour</div>
+      <div class="stat-value green" style="font-size:18px" id="lastUpdate">—</div>
+    </div>
+  </div>
+
+  <div id="errorBox" class="error-msg" style="display:none"></div>
+
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px">
+    <div class="section-title">
+      Alertes récentes traduites
+      <span class="badge" id="alertBadge">0 alertes</span>
+    </div>
+  </div>
+
+  <div class="alert-list" id="alertList">
+    <div class="loading"><div class="spinner"></div> Chargement des alertes…</div>
+  </div>
+
+  <div class="footer-hint">
+    Actualisation automatique toutes les 30 secondes &nbsp;·&nbsp; Agent Wazuh → Wazuh indexer → Guardian IA backend
+  </div>
+</main>
+
+<script>
+  const API = 'http://localhost:4000';
+  const tokenInput = document.getElementById('tokenInput');
+
+  // The token is typed by the user and kept for this browser tab only;
+  // it is never written into the page source.
+  tokenInput.value = sessionStorage.getItem('guardianToken') || '';
+  tokenInput.addEventListener('change', () => {
+    sessionStorage.setItem('guardianToken', tokenInput.value.trim());
+    refresh();
+  });
+  document.getElementById('refreshBtn').addEventListener('click', refresh);
+
+  // Alert fields come from monitored machines and from the LLM: they are
+  // untrusted and must be escaped before being inserted as HTML.
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[c]);
+  }
+
+  function levelClass(lvl) {
+    if (lvl >= 10) return 'high';
+    if (lvl >= 6)  return 'medium';
+    return 'low';
+  }
+
+  function timeAgo(ts) {
+    const diff = Math.floor((Date.now() - new Date(ts)) / 1000);
+    if (!Number.isFinite(diff)) return '';
+    if (diff < 60) return `il y a ${diff}s`;
+    if (diff < 3600) return `il y a ${Math.floor(diff / 60)}min`;
+    return `il y a ${Math.floor(diff / 3600)}h`;
+  }
+
+  async function api(path) {
+    const token = sessionStorage.getItem('guardianToken');
+    if (!token) throw new Error('Saisissez un jeton JWT en haut à droite');
+    const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  function setStatus(ok, text) {
+    const dot = document.getElementById('statusDot');
+    const color = ok ? '#10b981' : '#ef4444';
+    dot.style.background = color;
+    dot.style.boxShadow = `0 0 6px ${color}`;
+    document.getElementById('statusText').textContent = text;
+  }
+
+  function renderScore({ score, explanation, summary }) {
+    const deg = Math.round((score / 100) * 360);
+    document.getElementById('scoreValue').textContent = score;
+    document.getElementById('scoreRing').style.background =
+      `conic-gradient(#6366f1 ${deg}deg, #2d3148 ${deg}deg)`;
+    document.getElementById('scoreExpl').textContent = explanation;
+    document.getElementById('countAgents').textContent = summary.agents;
+  }
+
+  function renderAlerts(alerts) {
+    const list = document.getElementById('alertList');
+    document.getElementById('countAlerts').textContent = alerts.length;
+    document.getElementById('alertBadge').textContent = `${alerts.length} alerte${alerts.length > 1 ? 's' : ''}`;
+
+    if (alerts.length === 0) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">✅</div>
+          <div>Aucune alerte — tout semble calme</div>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = alerts.map((a) => {
+      const level = Number(a.level) || 0;
+      const cls = levelClass(level);
+      return `
+        <div class="alert-item level-${cls}">
+          <div class="level-badge ${cls}">N${level}</div>
+          <div class="alert-body">
+            <div class="alert-fr">${escapeHtml(a.explanation || a.rule)}</div>
+            <div class="alert-raw">${escapeHtml(a.rule)}</div>
+          </div>
+          <div class="alert-meta">
+            <div class="alert-agent">🖥 ${escapeHtml(a.agent)}</div>
+            <div class="alert-time">${escapeHtml(timeAgo(a.timestamp))}</div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  async function refresh() {
+    const box = document.getElementById('errorBox');
+    const list = document.getElementById('alertList');
+    list.innerHTML = '<div class="loading"><div class="spinner"></div> Chargement…</div>';
+    box.style.display = 'none';
+
+    try {
+      const [alertsData, stats] = await Promise.all([api('/alerts'), api('/stats')]);
+      setStatus(true, 'Backend connecté');
+      renderAlerts(alertsData.alerts || []);
+      renderScore(stats);
+      document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('fr-FR');
+    } catch (err) {
+      setStatus(false, 'Backend déconnecté');
+      box.style.display = 'block';
+      box.textContent = `Erreur : ${err.message}`;
+      list.innerHTML = '';
+    }
+  }
+
+  refresh();
+  setInterval(refresh, 30000);
+</script>
+</body>
+</html>
