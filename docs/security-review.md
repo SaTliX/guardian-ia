@@ -16,6 +16,7 @@ risk, the fix, and how it is verified.
 | 9 | Vulnerable dependencies (axios, nodemailer, engine.io, …) | High | Dependencies upgraded, unused `pg` and `nodemon` removed; `npm audit` reports 0 vulnerabilities; audit and secret scanning (gitleaks) run in CI | `.github/workflows/ci.yml` |
 | 10 | A test JWT was committed in the demo page (expired, signed with a development secret) | Low | Token removed; the dashboard asks for it and keeps it in `sessionStorage` | `grep` + gitleaks in CI |
 | 11 | No security headers, no rate limiting, no body size limit | Low | `helmet`, `express-rate-limit` (120 req/min), 100 kB JSON limit | Manual check of response headers |
+| 12 | Container image: Trivy found 33 HIGH/CRITICAL vulnerabilities, all in the `npm` copy shipped with the Node base image | High | Multi-stage build; npm, npx, yarn and corepack removed from the runtime image; non-root user, read-only filesystem, no capabilities | Trivy scan in CI (fails on fixable HIGH/CRITICAL) |
 
 ## Detection rules
 
