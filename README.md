@@ -66,9 +66,9 @@ flowchart LR
 
 | Rule | Detects | MITRE ATT&CK |
 |---|---|---|
-| 100001 | Successful logon from an IP right after a burst of failed logons | T1110 Brute Force, T1078 Valid Accounts |
-| 100002 | RDP logon (type 10) outside business hours | T1021.001 Remote Desktop Protocol |
-| 100003 | Account added to the local Administrators group | T1098 Account Manipulation |
+| 100100 | Successful logon from an IP right after a burst of failed logons | T1110 Brute Force, T1078 Valid Accounts |
+| 100101 | RDP logon (type 10) outside business hours | T1021.001 Remote Desktop Protocol |
+| 100102 | Account added to the local Administrators group | T1098 Account Manipulation |
 
 ## Security
 

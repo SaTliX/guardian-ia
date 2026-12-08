@@ -57,7 +57,7 @@ jobs:
           exit-code: "1"
 
   wazuh-rules:
-    name: Wazuh rules (wazuh-logtest)
+    name: Wazuh rules (events replayed through analysisd)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

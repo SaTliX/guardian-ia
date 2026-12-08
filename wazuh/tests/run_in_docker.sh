@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Start a Wazuh manager with guardian_rules.xml loaded and replay the test cases
-# through wazuh-logtest. Usage: wazuh/tests/run_in_docker.sh day|night
+# through the analysisd queue (replay_events.py explains why not wazuh-logtest).
+# Usage: wazuh/tests/run_in_docker.sh day|night
 #
 # Rule 100002 depends on the manager's local time, so the container gets a fixed
 # UTC offset that puts its clock at 10:00-ish ("day") or 22:00-ish ("night").
@@ -29,7 +30,7 @@ docker run -d --name "$name" \
 
 py=/var/ossec/framework/python/bin/python3
 for i in $(seq 1 90); do
-  if docker exec "$name" test -S /var/ossec/queue/sockets/logtest 2>/dev/null; then break; fi
+  if docker exec "$name" test -S /var/ossec/queue/sockets/queue 2>/dev/null; then break; fi
   sleep 2
 done
 # analysisd opens the socket before it finishes loading the ruleset: wait for it.
@@ -40,19 +41,22 @@ done
 sleep 5
 docker exec "$name" grep -E "wazuh-analysisd" /var/ossec/logs/ossec.log | head -20
 docker exec "$name" date
-if ! docker exec "$name" test -S /var/ossec/queue/sockets/logtest; then
+if ! docker exec "$name" test -S /var/ossec/queue/sockets/queue; then
   docker logs "$name" | tail -50
   exit 1
 fi
 
-# The rules file must load without errors or warnings.
-if docker exec "$name" grep -iE "guardian_rules|rule 10000[1-3]" /var/ossec/logs/ossec.log | grep -iE "error|warn|critical"; then
+# The rules file must load without errors or warnings (duplicate IDs included).
+if docker exec "$name" grep -E "wazuh-analysisd: (WARNING|ERROR|CRITICAL)" /var/ossec/logs/ossec.log | grep -E "guardian_rules|'1001[0-9]{2}'"; then
   echo "guardian_rules.xml produced errors at load time" >&2
   exit 1
 fi
 
 status=0
-docker exec "$name" "$py" /tests/run_logtest.py /tests/cases.json --clock "$clock" || status=$?
-if (( status != 0 )); then docker exec "$name" tail -50 /var/ossec/logs/ossec.log; fi
+docker exec "$name" "$py" /tests/replay_events.py /tests/cases.json --clock "$clock" || status=$?
+if (( status != 0 )); then
+  docker exec "$name" tail -30 /var/ossec/logs/ossec.log
+  docker exec "$name" sh -c "tail -5 /var/ossec/logs/alerts/alerts.json | cut -c1-1500"
+fi
 docker rm -f "$name" >/dev/null
 exit "$status"
