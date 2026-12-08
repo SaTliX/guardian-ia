@@ -1,0 +1,62 @@
+{
+  "_comment": "Each case runs in its own wazuh-logtest session. Events are sent in order; the expectation applies to the last one. 'clock' selects the manager whose local time is at night (22:00) or during business hours (10:00). Documentation IP ranges only (RFC 5737).",
+  "cases": [
+    {
+      "name": "100001 fires: logon success right after 8 failures from the same IP",
+      "clock": "day",
+      "events": [{"template": "logon_failure", "ip": "203.0.113.50", "user": "alice", "repeat": 8},
+                 {"template": "logon_success", "ip": "203.0.113.50", "user": "alice", "logonType": "3"}],
+      "expect": {"rule": "100001", "level": 12}
+    },
+    {
+      "name": "100001 does not fire: the success comes from another IP",
+      "clock": "day",
+      "events": [{"template": "logon_failure", "ip": "203.0.113.50", "user": "alice", "repeat": 8},
+                 {"template": "logon_success", "ip": "198.51.100.7", "user": "alice", "logonType": "3"}],
+      "expect": {"rule": "60106"}
+    },
+    {
+      "name": "100001 does not fire: too few failures to trigger 60204",
+      "clock": "day",
+      "events": [{"template": "logon_failure", "ip": "203.0.113.51", "user": "bob", "repeat": 3},
+                 {"template": "logon_success", "ip": "203.0.113.51", "user": "bob", "logonType": "3"}],
+      "expect": {"rule": "60106"}
+    },
+    {
+      "name": "60204 baseline: the 8th failure from one IP is a brute force",
+      "clock": "day",
+      "events": [{"template": "logon_failure", "ip": "203.0.113.52", "user": "carol", "repeat": 8}],
+      "expect": {"rule": "60204"}
+    },
+    {
+      "name": "100002 fires: RDP logon at night",
+      "clock": "night",
+      "events": [{"template": "logon_success", "ip": "203.0.113.60", "user": "dave", "logonType": "10"}],
+      "expect": {"rule": "100002", "level": 10}
+    },
+    {
+      "name": "100002 does not fire: RDP logon during business hours",
+      "clock": "day",
+      "events": [{"template": "logon_success", "ip": "203.0.113.60", "user": "dave", "logonType": "10"}],
+      "expect": {"rule": "60106"}
+    },
+    {
+      "name": "100002 does not fire: interactive (non-RDP) logon at night",
+      "clock": "night",
+      "events": [{"template": "logon_success", "ip": "203.0.113.61", "user": "erin", "logonType": "2"}],
+      "expect": {"rule": "60106"}
+    },
+    {
+      "name": "100003 fires: account added to local Administrators",
+      "clock": "day",
+      "events": [{"template": "group_member_added", "groupSid": "S-1-5-32-544", "group": "Administrators"}],
+      "expect": {"rule": "100003", "level": 12}
+    },
+    {
+      "name": "100003 does not fire: account added to Remote Desktop Users",
+      "clock": "day",
+      "events": [{"template": "group_member_added", "groupSid": "S-1-5-32-555", "group": "Remote Desktop Users"}],
+      "expect": {"rule_not": "100003"}
+    }
+  ]
+}
