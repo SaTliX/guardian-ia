@@ -86,8 +86,7 @@ def wait_for_alert(record_id, offset, timeout=15):
         with open(ALERTS, encoding="utf-8") as fh:
             fh.seek(offset)
             for line in fh:
-                if not line.endswith("
-"):
+                if not line.endswith("\n"):
                     break  # alert still being written
                 alert = json.loads(line)
                 if alert.get("data", {}).get("win", {}).get("system", {}).get("eventRecordID") == record_id:
