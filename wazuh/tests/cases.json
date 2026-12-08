@@ -1,0 +1,199 @@
+{
+  "_comment": "Events are sent in order to the analysisd queue; the expectation applies to the alert of the last one. Correlation state is shared, so each case uses its own source IP. 'clock' selects the manager whose local time is at night (22:00) or during business hours (10:00). Documentation IP ranges only (RFC 5737). A 'rule_not' case also passes when no alert is written (the event ended on a level-0 rule).",
+  "cases": [
+    {
+      "name": "100100 fires: logon success right after 8 failures from the same IP",
+      "clock": "day",
+      "events": [
+        {
+          "template": "logon_failure",
+          "ip": "203.0.113.50",
+          "user": "alice",
+          "repeat": 8
+        },
+        {
+          "template": "logon_success",
+          "ip": "203.0.113.50",
+          "user": "alice",
+          "logonType": "3"
+        }
+      ],
+      "expect": {
+        "rule": "100100",
+        "level": 12
+      }
+    },
+    {
+      "name": "100100 fires on the NTLM path too (92652/92657 chain)",
+      "clock": "day",
+      "events": [
+        {
+          "template": "logon_failure",
+          "ip": "203.0.113.54",
+          "user": "frank",
+          "repeat": 8
+        },
+        {
+          "template": "logon_success",
+          "ip": "203.0.113.54",
+          "user": "frank",
+          "logonType": "3",
+          "auth": "NTLM"
+        }
+      ],
+      "expect": {
+        "rule": "100100",
+        "level": 12
+      }
+    },
+    {
+      "name": "100100 does not fire: the success comes from another IP",
+      "clock": "day",
+      "events": [
+        {
+          "template": "logon_failure",
+          "ip": "203.0.113.53",
+          "user": "alice",
+          "repeat": 8
+        },
+        {
+          "template": "logon_success",
+          "ip": "198.51.100.7",
+          "user": "alice",
+          "logonType": "3"
+        }
+      ],
+      "expect": {
+        "rule_not": "100100"
+      }
+    },
+    {
+      "name": "100100 does not fire: too few failures to trigger 60204",
+      "clock": "day",
+      "events": [
+        {
+          "template": "logon_failure",
+          "ip": "203.0.113.51",
+          "user": "bob",
+          "repeat": 3
+        },
+        {
+          "template": "logon_success",
+          "ip": "203.0.113.51",
+          "user": "bob",
+          "logonType": "3"
+        }
+      ],
+      "expect": {
+        "rule_not": "100100"
+      }
+    },
+    {
+      "name": "60204 baseline: the 8th failure from one IP is a brute force",
+      "clock": "day",
+      "events": [
+        {
+          "template": "logon_failure",
+          "ip": "203.0.113.52",
+          "user": "carol",
+          "repeat": 8
+        }
+      ],
+      "expect": {
+        "rule": "60204"
+      }
+    },
+    {
+      "name": "100101 fires on the NTLM path too",
+      "clock": "night",
+      "events": [
+        {
+          "template": "logon_success",
+          "ip": "203.0.113.62",
+          "user": "gina",
+          "logonType": "10",
+          "auth": "NTLM"
+        }
+      ],
+      "expect": {
+        "rule": "100101",
+        "level": 10
+      }
+    },
+    {
+      "name": "100101 fires: RDP logon at night",
+      "clock": "night",
+      "events": [
+        {
+          "template": "logon_success",
+          "ip": "203.0.113.60",
+          "user": "dave",
+          "logonType": "10"
+        }
+      ],
+      "expect": {
+        "rule": "100101",
+        "level": 10
+      }
+    },
+    {
+      "name": "100101 does not fire: RDP logon during business hours",
+      "clock": "day",
+      "events": [
+        {
+          "template": "logon_success",
+          "ip": "203.0.113.60",
+          "user": "dave",
+          "logonType": "10"
+        }
+      ],
+      "expect": {
+        "rule": "92653"
+      }
+    },
+    {
+      "name": "100101 does not fire: interactive (non-RDP) logon at night",
+      "clock": "night",
+      "events": [
+        {
+          "template": "logon_success",
+          "ip": "127.0.0.1",
+          "user": "erin",
+          "logonType": "2"
+        }
+      ],
+      "expect": {
+        "rule_not": "100101"
+      }
+    },
+    {
+      "name": "100102 fires: account added to local Administrators",
+      "clock": "day",
+      "events": [
+        {
+          "template": "group_member_added",
+          "groupSid": "S-1-5-32-544",
+          "group": "Administrators"
+        }
+      ],
+      "expect": {
+        "rule": "100102",
+        "level": 12
+      }
+    },
+    {
+      "name": "100102 does not fire: account added to Remote Desktop Users",
+      "clock": "day",
+      "events": [
+        {
+          "template": "group_member_added",
+          "groupSid": "S-1-5-32-555",
+          "group": "Remote Desktop Users"
+        }
+      ],
+      "expect": {
+        "rule_not": "100102"
+      }
+    }
+  ]
+}

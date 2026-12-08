@@ -5,13 +5,13 @@
 const DEMO_AGENTS = ['001', '002', '003'];
 
 const SAMPLE_ALERTS = [
-  { minutesAgo: 4, agentId: '002', agent: 'ACCT-PC-02', level: 12, ruleId: '100001',
+  { minutesAgo: 4, agentId: '002', agent: 'ACCT-PC-02', level: 12, ruleId: '100100',
     description: 'Guardian IA: successful logon after multiple failures from 203.0.113.45' },
   { minutesAgo: 12, agentId: '002', agent: 'ACCT-PC-02', level: 10, ruleId: '60204',
     description: 'Multiple Windows logon failures' },
-  { minutesAgo: 38, agentId: '001', agent: 'SRV-FILES-01', level: 12, ruleId: '100003',
+  { minutesAgo: 38, agentId: '001', agent: 'SRV-FILES-01', level: 12, ruleId: '100102',
     description: 'Guardian IA: account added to local Administrators group' },
-  { minutesAgo: 95, agentId: '003', agent: 'RECEPTION-PC', level: 10, ruleId: '100002',
+  { minutesAgo: 95, agentId: '003', agent: 'RECEPTION-PC', level: 10, ruleId: '100101',
     description: 'Guardian IA: RDP logon outside business hours by j.martin' },
   { minutesAgo: 140, agentId: '001', agent: 'SRV-FILES-01', level: 7, ruleId: '19007',
     description: 'CIS Microsoft Windows Server benchmark: password policy check failed' },

@@ -56,6 +56,18 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
 
+  wazuh-rules:
+    name: Wazuh rules (events replayed through analysisd)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        clock: [day, night]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replay Windows events through a Wazuh 4.14 manager
+        run: bash wazuh/tests/run_in_docker.sh ${{ matrix.clock }}
+
   secrets:
     runs-on: ubuntu-latest
     steps:

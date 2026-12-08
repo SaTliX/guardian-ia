@@ -66,9 +66,27 @@ flowchart LR
 
 | Rule | Detects | MITRE ATT&CK |
 |---|---|---|
-| 100001 | Successful logon from an IP right after a burst of failed logons | T1110 Brute Force, T1078 Valid Accounts |
-| 100002 | RDP logon (type 10) outside business hours | T1021.001 Remote Desktop Protocol |
-| 100003 | Account added to the local Administrators group | T1098 Account Manipulation |
+| 100100 | Successful logon from an IP right after a burst of failed logons | T1110 Brute Force, T1078 Valid Accounts |
+| 100101 | RDP logon (type 10) outside business hours | T1021.001 Remote Desktop Protocol |
+| 100102 | Account added to the local Administrators group | T1098 Account Manipulation |
+
+The rules are tested in CI against a real Wazuh 4.14 manager
+([`wazuh/tests`](wazuh/tests)): Windows Security events are written to the
+analysisd queue the way an agent sends them, and the job checks which rule
+raised the alert, with positive and negative cases, at a daytime and a
+night-time manager clock (11 cases). Those tests found three problems that
+reading the XML did not:
+
+- `wazuh-logtest` cannot test these rules: it decodes eventchannel events with
+  the generic `json` decoder, so no Windows rule ever matches. The tests use the
+  real decoder path instead.
+- The first rule used ID 100001, which the default `local_rules.xml` already
+  uses: Wazuh logs a warning and silently drops the duplicate. IDs now start at
+  100100, and the job fails on any load warning for this file.
+- A 4624 logon from a remote IP is taken over by the default rule 92651 and its
+  NTLM/RDP children, so the brute-force and RDP rules, attached only to 60106,
+  could never fire. They are now attached to the whole chain, and both the
+  Negotiate and NTLM paths are tested.
 
 ## Security
 
@@ -143,8 +161,12 @@ Open <http://localhost:4000/dashboard/> and paste the token in the top-right fie
 ### Install the detection rules
 
 Copy [`wazuh/rules/guardian_rules.xml`](wazuh/rules/guardian_rules.xml) to
-`/var/ossec/etc/rules/` on the Wazuh manager, test it with
-`/var/ossec/bin/wazuh-logtest`, then restart the manager.
+`/var/ossec/etc/rules/` on the Wazuh manager and restart it. To replay the
+test events against a throwaway manager (Docker, about a minute):
+
+```bash
+bash wazuh/tests/run_in_docker.sh day    # and: night
+```
 
 ### Run the tests
 
@@ -169,7 +191,7 @@ All routes except `/health` require `Authorization: Bearer <JWT>`.
 
 Guardian IA is a **prototype** built as a student project. Next steps:
 
-- [ ] Validate the detection rules with `wazuh-logtest` in a lab
+- [x] Validate the detection rules against a real Wazuh manager (CI)
 - [x] Docker Compose demo with sample data
 - [ ] Customer store (PostgreSQL) and incident tracking
 - [ ] Production front end

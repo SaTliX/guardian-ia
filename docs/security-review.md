@@ -27,8 +27,18 @@ three Windows rules mapped to MITRE ATT&CK: logon success after a brute force
 (T1110, T1078), off-hours RDP logon (T1021.001), and an account added to the
 local Administrators group (T1098).
 
-**Status: not yet validated with `wazuh-logtest`.** Validation against sample
-events in a lab is the next step.
+**Status: validated in CI against a Wazuh 4.14.11 manager** (`wazuh-rules`
+job, 11 positive and negative cases, day and night clocks). Replaying real
+eventchannel events found three defects that review alone had missed:
+
+| # | Finding | Fix | Test |
+|---|---|---|---|
+| R-1 | `wazuh-logtest` decodes eventchannel events as generic `json`, so it cannot validate Windows rules at all | Events are written to the analysisd queue as an agent sends them (queue `f`, XML in JSON) and the verdict is read from `alerts.json` | `wazuh/tests/replay_events.py` |
+| R-2 | Rule 100001 collided with the example rule of the default `local_rules.xml` and was dropped with only a warning | IDs moved to 100100-100102; the job fails on any load warning for the file | `wazuh/tests/run_in_docker.sh` |
+| R-3 | Remote 4624 logons end in rule 92651 or its NTLM/RDP children, so the brute-force and off-hours RDP rules, attached only to 60106, could never fire | Both rules attached to 60106, 92651, 92652, 92653 and 92657 | NTLM and Negotiate cases in `wazuh/tests/cases.json` |
+
+Not covered: the 18:00-07:00 window is evaluated in the manager's time zone,
+so a multi-site deployment needs one manager per time zone or a per-site rule.
 
 ## Known limitations
 
