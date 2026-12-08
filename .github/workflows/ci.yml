@@ -60,6 +60,7 @@ jobs:
     name: Wazuh rules (wazuh-logtest)
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         clock: [day, night]
     steps:

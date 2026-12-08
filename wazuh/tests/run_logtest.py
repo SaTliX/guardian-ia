@@ -98,6 +98,8 @@ def run_case(case):
         ok &= rule.get("id") != expect["rule_not"]
     if "level" in expect:
         ok &= rule.get("level") == expect["level"]
+    if not ok:
+        print(json.dumps(output, indent=1)[:3000])
     return ok, rule
 
 

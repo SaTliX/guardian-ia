@@ -32,6 +32,13 @@ for i in $(seq 1 90); do
   if docker exec "$name" test -S /var/ossec/queue/sockets/logtest 2>/dev/null; then break; fi
   sleep 2
 done
+# analysisd opens the socket before it finishes loading the ruleset: wait for it.
+for i in $(seq 1 60); do
+  docker exec "$name" grep -q "wazuh-analysisd: INFO: Started" /var/ossec/logs/ossec.log 2>/dev/null && break
+  sleep 2
+done
+sleep 5
+docker exec "$name" grep -E "wazuh-analysisd" /var/ossec/logs/ossec.log | head -20
 docker exec "$name" date
 if ! docker exec "$name" test -S /var/ossec/queue/sockets/logtest; then
   docker logs "$name" | tail -50
