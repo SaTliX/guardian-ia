@@ -19,7 +19,7 @@ import socket
 import sys
 import time
 from datetime import datetime, timezone
-from xml.sax.saxutils import escape, quoteattr
+from xml.sax.saxutils import escape
 
 QUEUE = "/var/ossec/queue/sockets/queue"
 ALERTS = "/var/ossec/logs/alerts/alerts.json"
@@ -60,7 +60,8 @@ def agent_message(template, f):
     _record_id += 1
     event_id, keywords, message, data = event_data(template, f)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f0Z")
-    fields = "".join(f"<Data Name={quoteattr(k)}>{escape(v)}</Data>" for k, v in data.items())
+    # The agent sends attributes in single quotes, and the manager's XML reader expects that.
+    fields = "".join(f"<Data Name='{k}'>{escape(v)}</Data>" for k, v in data.items())
     xml = (
         "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System>"
         f"<Provider Name='{PROVIDER[0]}' Guid='{PROVIDER[1]}'/><EventID>{event_id}</EventID>"
@@ -85,6 +86,9 @@ def wait_for_alert(record_id, offset, timeout=15):
         with open(ALERTS, encoding="utf-8") as fh:
             fh.seek(offset)
             for line in fh:
+                if not line.endswith("
+"):
+                    break  # alert still being written
                 alert = json.loads(line)
                 if alert.get("data", {}).get("win", {}).get("system", {}).get("eventRecordID") == record_id:
                     return alert
