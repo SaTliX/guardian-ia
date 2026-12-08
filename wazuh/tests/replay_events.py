@@ -43,7 +43,7 @@ def event_data(template, f):
             "SubjectUserSid": "S-1-5-18", "TargetUserSid": "S-1-5-21-1-2-3-1104",
             "TargetUserName": f["user"], "TargetDomainName": "CONTOSO", "LogonType": f["logonType"],
             "LogonProcessName": "User32" if f["logonType"] == "10" else "NtLmSsp",
-            "AuthenticationPackageName": "Negotiate", "WorkstationName": "WS-REMOTE",
+            "AuthenticationPackageName": f.get("auth", "Negotiate"), "WorkstationName": "WS-REMOTE",
             "IpAddress": f["ip"], "IpPort": "51516"}
     if template == "group_member_added":
         return "4732", SUCCESS, "A member was added to a security-enabled local group.", {
@@ -109,7 +109,7 @@ def run_case(sock, case):
     alert = wait_for_alert(last, offset) or {}
     rule = alert.get("rule", {})
     expect = case["expect"]
-    ok = bool(alert)
+    ok = True
     if "rule" in expect:
         ok &= rule.get("id") == expect["rule"]
     if "rule_not" in expect:

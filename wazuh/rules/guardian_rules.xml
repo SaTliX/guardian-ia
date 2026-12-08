@@ -1,18 +1,26 @@
 <!--
   Guardian IA custom detection rules (Windows endpoints).
   Install: copy to /var/ossec/etc/rules/ on the Wazuh manager, then restart it.
-  Validate with /var/ossec/bin/wazuh-logtest before deploying (see ../README.md).
+  Tested in CI against a Wazuh 4.14 manager: see ../tests/.
 
-  Parent rules from the default Wazuh ruleset:
+  IDs start at 100100 because the default local_rules.xml already uses 100001.
+
+  Parent rules from the default Wazuh ruleset (4.14):
     60106  Windows logon success (event 4624)
+    92651  remote logon success: any 4624 with a non-loopback IPv4 (level 0),
+           which takes over from 60106, with children 92652 (NTLM),
+           92653 (RDP) and 92657 (NTLM with a workstation name)
     60204  Multiple Windows logon failures (event 4625, frequency rule)
+  Analysisd follows the first child rule that matches, so a rule hanging only
+  under 60106 is never reached for remote logons: the logon rules below are
+  attached to every rule of that chain.
 -->
 <group name="guardian_ia,windows,">
 
   <!-- A successful logon from the same IP shortly after a burst of failures:
        the password was probably guessed. -->
   <rule id="100100" level="12" timeframe="300">
-    <if_sid>60106</if_sid>
+    <if_sid>60106, 92651, 92652, 92653, 92657</if_sid>
     <if_matched_sid>60204</if_matched_sid>
     <same_field>win.eventdata.ipAddress</same_field>
     <description>Guardian IA: successful logon after multiple failures from $(win.eventdata.ipAddress)</description>
@@ -25,7 +33,7 @@
 
   <!-- Remote Desktop logon (logon type 10) outside business hours. -->
   <rule id="100101" level="10">
-    <if_sid>60106</if_sid>
+    <if_sid>60106, 92651, 92652, 92653, 92657</if_sid>
     <field name="win.eventdata.logonType">^10$</field>
     <time>6 pm - 7 am</time>
     <description>Guardian IA: RDP logon outside business hours by $(win.eventdata.targetUserName)</description>
